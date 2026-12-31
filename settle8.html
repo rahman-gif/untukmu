@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pesan untukmu 🫶</title>
+<style>
+  @import url('https://googleapis.com');
+   
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(180deg, #2b2640 0%, #4a3554 50%, #1d1a2f 100%);
+    font-family: 'Quicksand', sans-serif;
+    overflow: hidden;
+  }
+
+  /* Gaya Butang Muzik */
+  .music-btn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 999;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    border: 2px solid #ff69b4;
+    background: rgba(255, 255, 255, 0.85);
+    color: #ff1493;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    user-select: none;
+  }
+
+  .music-btn:hover {
+    transform: scale(1.08);
+    background: #fff0f5;
+  }
+
+  .music-btn.playing {
+    background: #ff69b4;
+    color: #ffffff;
+    box-shadow: 0 0 15px rgba(255, 105, 180, 0.7);
+  }
+
+  /* Gaya asas semua kad */
+  .card, .card2, .card3 {
+    position: relative;
+    background: linear-gradient(145deg, rgba(85, 32, 58, 0.9), rgba(30, 20, 50, 0.92));
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 2px solid rgba(255, 192, 203, 0.45);
+    border-radius: 20px;
+    padding: 45px 25px 30px 25px;
+    text-align: center;
+    color: white;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45), 
+                0 0 20px rgba(255, 105, 135, 0.2);
+    width: 330px;
+    max-width: 90%;
+    margin: 40px auto;
+    user-select: none;
+    animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: pointer;
+  }
+
+  /* Kad kedua & ketiga disembunyikan dahulu */
+  .card2, .card3 {
+    display: none;
+    padding-top: 35px;
+  }
+
+  /* Kad ketiga tidak perlu pointer jika ia kad terakhir */
+  .card3 {
+    cursor: default;
+  }
+
+  /* Bingkai garis nipis di bahagian dalam kad */
+  .card::before, .card2::before, .card3::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 14px;
+    pointer-events: none;
+  }
+
+  /* Hiasan sudut bunga & hati */
+  .corner, .corner2, .corner3 {
+    position: absolute;
+    font-size: 16px;
+    color: #ffb6c1;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  .top-left, .top-left2, .top-left3 { top: 15px; left: 16px; }
+  .top-right, .top-right2, .top-right3 { top: 15px; right: 16px; }
+  .bottom-left, .bottom-left2, .bottom-left3 { bottom: 14px; left: 16px; }
+  .bottom-right, .bottom-right2, .bottom-right3 { bottom: 14px; right: 16px; }
+
+  /* Ikon bulat sampul surat di tengah atas */
+  .envelope-badge {
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 52px;
+    height: 52px;
+    background: #ffffff;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    border: 3px solid #f48fb1;
+    font-size: 24px;
+    transition: transform 0.4s ease;
+  }
+
+  .card.opened .envelope-badge {
+    transform: translateX(-50%) scale(1.1) rotate(8deg);
+  }
+
+  /* Tajuk utama */
+  .card h2 {
+    margin: 0 0 8px 0;
+    font-size: 21px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+
+  .card .subtitle {
+    margin: 0;
+    font-size: 15px;
+    color: #ffd1dc;
+    font-style: italic;
+  }
+
+  /* Garis pembahagi dengan ikon hati di tengah */
+  .divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 18px 0;
+  }
+
+  .divider::before,
+  .divider::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #ff758c, transparent);
+  }
+
+  .divider span {
+    margin: 0 10px;
+    font-size: 16px;
+    animation: heartbeat 1.5s infinite;
+  }
+
+  /* Ayat utama kad 1 (tersembunyi sebelum ditekan) */
+  .message-box {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateY(10px);
+    transition: max-height 0.6s ease, opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  /* Bila kad ditekan kali pertama */
+  .card.opened .message-box {
+    max-height: 250px;
+    opacity: 1;
+    transform: translateY(0);
+    margin-bottom: 12px;
+  }
+
+  .message-box p, #Tulis, #Tulis2 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #fff0f5;
+  }
+
+  #Tulis, #Tulis2 {
+    min-height: 95px;
+    padding: 10px 5px;
+  }
+
+  /* Teks petunjuk kecil di bawah */
+  .tap-hint {
+    font-size: 13px;
+    color: #ffc2d1;
+    margin-top: 5px;
+    opacity: 0.9;
+    transition: opacity 0.4s ease;
+  }
+
+  /* Susunan & Gaya Butang Ulang Semula */
+  .btn-group {
+    display: flex;
+    justify-content: center;
+    margin-top: 15px;
+    position: relative;
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+
+  .btn-estetik {
+    background: rgba(255, 182, 193, 0.18);
+    border: 1px solid rgba(255, 192, 203, 0.5);
+    color: #ffd1dc;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .btn-estetik:hover {
+    background: rgba(255, 117, 140, 0.45);
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 105, 135, 0.3);
+  }
+
+  .btn-estetik:active {
+    transform: scale(0.95);
+  }
+
+  /* Animasi hilang untuk kad */
+  .hide {
+    animation: shrinkOut 0.55s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards !important;
+    pointer-events: none;
+  }
+
+  /* Keyframes Animasi */
+  @keyframes popIn {
+    0% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes shrinkOut {
+    0% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+  }
+
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+  }
+
+/* Bekas lutsinar untuk buih di seluruh skrin */
+.bubble-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* Supaya pengguna masih boleh klik butang/teks di belakang buih */
+  overflow: hidden;
+  z-index: -1; /* Tukar kepada -1 jika mahu buih duduk di belakang kandungan */
+}
+
+/* Gaya Asas Buih Gelung Putih (Saiz Besar: 150px) */
+.white-bubble {
+  position: absolute;
+  bottom: -160px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.02) 55%,
+    rgba(255, 255, 255, 0.25) 85%,
+    rgba(255, 255, 255, 0.7) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 0 18px rgba(255, 255, 255, 0.85),
+    0 0 15px rgba(255, 255, 255, 0.35);
+  animation: floatUp linear infinite;
+}
+
+/* Lengkungan kilauan putih utama */
+.white-bubble::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  width: 45px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0) 75%
+  );
+  transform: rotate(-38deg);
+}
+
+/* Titik kilauan putih kecil */
+.white-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 20px;
+  right: 24px;
+  width: 14px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  transform: rotate(-38deg);
+}
+
+/* Saiz Kedua (Saiz Kecil: 85px) */
+.white-bubble.kecil {
+  width: 85px;
+  height: 85px;
+}
+.white-bubble.kecil::before {
+  top: 7px;
+  left: 10px;
+  width: 24px;
+  height: 12px;
+}
+.white-bubble.kecil::after {
+  bottom: 12px;
+  right: 14px;
+  width: 8px;
+  height: 5px;
+}
+
+/* Kedudukan melintang & kelajuan setiap buih */
+.buih-1 {
+  left: 20%;
+  animation-duration: 9s;
+}
+.buih-2 {
+  left: 45%;
+  animation-duration: 6.5s;
+  animation-delay: 1.5s;
+}
+.buih-3 {
+  left: 70%;
+  animation-duration: 11s;
+  animation-delay: 3s;
+}
+.buih-4 {
+  left: 85%;
+  animation-duration: 7.5s;
+  animation-delay: 0.5s;
+}
+
+/* Animasi bergerak naik ke atas */
+@keyframes floatUp {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-60vh) translateX(15px);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-125vh) translateX(-10px);
+    opacity: 0;
+  }
+}
+
+
+</style>
+</head>
+<body>
+
+  <!-- AUDIO & BUTANG MUZIK -->
+  <audio id="bgMusic" src="sound.mp3" preload="auto" loop></audio>
+
+  <button id="playBtn" class="music-btn" aria-label="Play Music">
+    <span id="btnIcon">▶</span>
+  </button>
+
+  <div class="bubble-wrapper">
+  <div class="white-bubble buih-1"></div>
+  <div class="white-bubble kecil buih-2"></div>
+  <div class="white-bubble buih-3"></div>
+  <div class="white-bubble kecil buih-4"></div>
+  </div>
+
+
+  <!-- KAD PERTAMA -->
+  <div class="card" id="aestheticCard" onclick="handleCardClick()">
+    <div class="envelope-badge" id="badgeIcon">💌</div>
+
+    <span class="corner top-left">🌸</span>
+    <span class="corner top-right">🤍</span>
+    <span class="corner bottom-left">🤍</span>
+    <span class="corner bottom-right">🌸</span>
+
+    <h2>Sebelum berakhirnya 2026,</h2>
+    <p class="subtitle">Untukmu Aqilah Syafiah</p>
+
+    <div class="divider">
+      <span>💖</span>
+    </div>
+
+    <div class="message-box">
+      <p>
+        Mungkin benda yang kau tengah bukak sekarang nampak biasa je bagi kau. Tapi ini je yang mampu aku buat. Ini je yang mampu aku bagi. 
+        aku harap kau dapat baca sampai habis. Ada lagu tekanlah.
+      </p>
+    </div>
+
+    <div class="tap-hint" id="hintLabel">Tekan untuk baca 💕</div>
+  </div>
+
+  <!-- KAD KEDUA -->
+  <div class="card2" id="aestheticCard2" onclick="handleCard2Click()">
+    <span class="corner2 top-left2">🌸</span>
+    <span class="corner2 top-right2">🤍</span>
+    <span class="corner2 bottom-left2">🤍</span>
+    <span class="corner2 bottom-right2">🌸</span>
+
+    <p id="Tulis"></p>
+    <div class="tap-hint" id="hintLabel2" style="opacity: 0;">Tekan untuk teruskan ✨</div>
+  </div>
+
+  <!-- KAD KETIGA -->
+  <div class="card3" id="aestheticCard3">
+    <span class="corner3 top-left3">🌸</span>
+    <span class="corner3 top-right3">🤍</span>
+    <span class="corner3 bottom-left3">🤍</span>
+    <span class="corner3 bottom-right3">🌸</span>
+
+    <p id="Tulis2"></p>
+
+    <div class="btn-group" id="btnGroup3">
+      <button class="btn-estetik" onclick="ulangSemula(event)">🔄 Ulang Semula</button>
+    </div>
+  </div>
+
+  <script>
+    // KAWALAN MUZIK
+    const music = document.getElementById("bgMusic");
+    const playBtn = document.getElementById("playBtn");
+    const btnIcon = document.getElementById("btnIcon");
+
+    playBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (music.paused) {
+        music.play().then(() => {
+          btnIcon.textContent = "❚❚";
+          playBtn.classList.add("playing");
+        }).catch((err) => {
+          console.error("Gagal memainkan audio. Pastikan fail 'lagu.mp3' berada dalam folder yang sama:", err);
+        });
+      } else {
+        music.pause();
+        btnIcon.textContent = "▶";
+        playBtn.classList.remove("playing");
+      }
+    });
+
+    // KAWALAN KAD & KESAN TAIP
+    let clickStep = 0;
+    let siapTaipKad2 = false;
+    let timerTaip1 = null;
+    let timerTaip2 = null;
+
+    // Mesej untuk Kad 2
+    const mesej = "Untukmu Nurul Aqilah Syafiah Binti Shafiei.💖 Terima kasih kerana telah hadir dalam hidup aku.😊 Banyak perkara yang aku dah belajar dari kau. Terima kasih kerana telah bertahan dengan karenah perangai aku ni. Aku mintak maaf sangat ii kalau tahun ini merupakan tahun yang teruk bagi kau disebabkan aku 😔. Semoga tahun 2027 bawa lebih banyak senyuman dan kebahagiaan untuk 	kau! ✨";
+    let i = 0;
+
+    // Mesej untuk Kad 3
+    const mesej2 = "Selamat melangkah ke tahun 2027 Aqilah!🥳🥳 Jaga diri kau baik-baik, semoga segala impian dan urusan kau dipermudahkan sentiasa. 🌟🤍, Semoga kita bertemu lagi di lain masa🫡";
+    let j = 0;
+
+    function handleCardClick() {
+      const card = document.getElementById('aestheticCard');
+      const card2 = document.getElementById('aestheticCard2');
+      const hint = document.getElementById('hintLabel');
+      const badge = document.getElementById('badgeIcon');
+
+      if (clickStep === 0) {
+        card.classList.add('opened');
+        hint.textContent = 'Tekan lagi untuk teruskan ✨';
+        badge.textContent = '💖';
+clickStep = 1;
+} else if (clickStep === 1) {
+card.classList.add('hide');
+clickStep = 2;
+setTimeout(() => {
+card.style.display = 'none';
+card.classList.remove('hide');
+resetTaipKad2();
+card2.style.display = 'block';
+mulaTaip();
+}, 550);
+}
+}
+function mulaTaip() {
+const elemen = document.getElementById('Tulis');
+if (i < mesej.length) {
+elemen.textContent += mesej.charAt(i);
+i++;
+timerTaip1 = setTimeout(mulaTaip, 50);
+} else {
+siapTaipKad2 = true;
+document.getElementById('hintLabel2').style.opacity = '0.9';
+}
+}
+function handleCard2Click() {
+if (!siapTaipKad2 || clickStep !== 2) return;
+const card2 = document.getElementById('aestheticCard2');
+const card3 = document.getElementById('aestheticCard3');
+card2.classList.add('hide');
+clickStep = 3;
+setTimeout(() => {
+card2.style.display = 'none';
+card2.classList.remove('hide');
+resetTaipKad3();
+card3.style.display = 'block';
+mulaTaip2();
+}, 550);
+}
+function mulaTaip2() {
+const elemen2 = document.getElementById('Tulis2');
+if (j < mesej2.length) {
+elemen2.textContent += mesej2.charAt(j);
+j++;
+timerTaip2 = setTimeout(mulaTaip2, 50);
+} else {
+const btnGroup3 = document.getElementById('btnGroup3');
+btnGroup3.style.opacity = '1';
+btnGroup3.style.pointerEvents = 'auto';
+}
+}
+function ulangSemula(event) {
+event.stopPropagation();
+clearTimeout(timerTaip1);
+clearTimeout(timerTaip2);
+const card = document.getElementById('aestheticCard');
+const card3 = document.getElementById('aestheticCard3');
+card3.classList.add('hide');
+setTimeout(() => {
+card3.style.display = 'none';
+card3.classList.remove('hide');
+resetTaipKad2();
+resetTaipKad3();
+card.classList.remove('opened');
+document.getElementById('hintLabel').textContent = 'Tekan untuk baca pesan 💕';
+document.getElementById('badgeIcon').textContent = '💌';
+card.style.display = 'block';
+clickStep = 0;
+}, 550);
+}
+function resetTaipKad2() {
+clearTimeout(timerTaip1);
+i = 0;
+siapTaipKad2 = false;
+document.getElementById('Tulis').textContent = '';
+document.getElementById('hintLabel2').style.opacity = '0';
+}
+function resetTaipKad3() {
+clearTimeout(timerTaip2);
+j = 0;
+document.getElementById('Tulis2').textContent = '';
+const btnGroup3 = document.getElementById('btnGroup3');
+btnGroup3.style.opacity = '0';
+btnGroup3.style.pointerEvents = 'none';
+}
+
+</script>
+</body>
